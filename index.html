@@ -25,11 +25,17 @@ label{display:grid;gap:4px;font-weight:600}label.row{display:flex;gap:10px;align
 label small{font-weight:400;font-size:14px;color:var(--soft)}
 input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--red)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);flex:none}
 input[type=text]{font:inherit;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--field);color:var(--ink);width:100%}
+#placeL{display:grid;gap:4px}#placeL small{font-size:14px;color:var(--soft)}
+#found{list-style:none;margin:0;padding:0;max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:4px;background:var(--field)}
+#found li{padding:10px;min-height:44px;cursor:pointer;border-top:1px solid var(--line)}#found li:first-child{border-top:0}#found small{display:block}
+#found li:hover,#found li[aria-selected=true]{background:var(--line)}#found .note{cursor:default;background:none;color:var(--soft)}
 .ends{display:flex;justify-content:space-between;font-size:14px;font-weight:400;color:var(--soft)}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #info{min-height:96px;border-top:1px solid var(--line);padding-top:14px;white-space:pre-line;color:var(--ink)}
 [hidden]{display:none!important}
-@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:60% 40%}aside{border-left:0;border-top:1px solid var(--line);padding:14px 16px;gap:12px}h1{font-size:26px}}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:60% 40%}aside{border-left:0;border-top:1px solid var(--line);padding:14px 16px;gap:12px}h1{font-size:26px}
+/* leave the space above the keyboard to the suggestions */
+body.searching{grid-template-rows:0 minmax(0,1fr)}.searching aside>:not(#placeL){display:none}.searching #placeL small:last-child{display:none}.searching #found{max-height:none}}
 </style></head><body>
 <main id="stage"><canvas id="gl"></canvas><canvas id="over"></canvas><div id="busy" role="status">Loading map…</div><div id="credit"></div></main>
 <aside>
@@ -37,7 +43,7 @@ input[type=text]{font:inherit;min-height:44px;padding:0 10px;border:1px solid va
 <div class="tabs"><button id="walk" aria-pressed="true">On foot</button><button id="germany" aria-pressed="false">Trains, Germany</button><button id="europe" aria-pressed="false">Trains, Europe</button></div>
 <label>Bend the map<input type="range" id="morph" min="0" max="1" step="0.005" value="1"><span class="ends"><span>Geography</span><span>Travel time</span></span></label>
 <label id="routeL" hidden>Direction<input type="range" id="route" min="0" max="1" step="0.01" value="0"><span class="ends"><span>Compass</span><span>Route</span></span></label>
-<label id="placeL">Start<input type="text" id="place" list="stations" autocomplete="off" spellcheck="false"><small>Or click the map</small></label><datalist id="stations"></datalist>
+<div id="placeL"><label for="place">Start</label><input type="text" id="place" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><ul id="found" role="listbox" aria-label="Suggestions" hidden></ul><small>Or click the map</small></div>
 <label class="row"><input type="checkbox" id="soft" checked><span id="softT"></span></label>
 <label id="offL">Off-road speed <input type="range" id="off" min="0.5" max="4" step="0.25" value="1.5"><small id="offT"></small></label>
 <label id="hourL" hidden>Leave between<input type="range" id="hour" min="0" max="22" step="1" value="8"><small id="hourT"></small></label>
