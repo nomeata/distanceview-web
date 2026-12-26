@@ -125,3 +125,14 @@ export function streetLabels(tiles) {
   }
   return [...best.values()].sort((a, b) => b[3] - a[3]);
 }
+
+// Cities and towns, most important first: [name, x, y] in box pixels.
+export function cities(tiles) {
+  const out = new Map();
+  for (const t of tiles) for (const { tags, rings } of t.layers.place?.features ?? []) {
+    if (tags.class !== 'city' && tags.class !== 'town') continue;
+    const name = tags['name:latin'] ?? tags.name, k = t.k / t.layers.place.extent, [x, y] = rings[0][0];
+    if (name && !out.has(name)) out.set(name, [name, t.dx + x * k, t.dy + y * k, (tags.rank ?? 99) + (tags.class === 'town' ? 50 : 0) - (tags.capital === 2 ? 5 : 0)]);
+  }
+  return [...out.values()].sort((a, b) => a[3] - b[3]);
+}

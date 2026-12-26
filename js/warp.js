@@ -1,11 +1,13 @@
 // WebGL: draw the map texture on a mesh and move every vertex to (travel time, bearing).
 const VS = `#version 300 es
-in float t; uniform int W; uniform vec2 origin, view, size, half_; uniform float cell, geo, time, morph, far;
+in float t; in float turn; uniform int W; uniform vec2 origin, view, size, half_; uniform float cell, geo, time, morph, far, route;
 out vec2 uv; out float vt; out vec2 ground;
 void main(){
   vec2 g = vec2(gl_VertexID % W, gl_VertexID / W) + .5;
   vec2 d = g * cell - origin;                       // metres
-  vec2 p = mix(d * geo, normalize(d + 1e-4) * t * time, morph) + view;
+  float a = turn * route;                           // from compass direction to direction of the route
+  vec2 n = mat2(cos(a), sin(a), -sin(a), cos(a)) * normalize(d + 1e-4);
+  vec2 p = mix(d * geo, n * t * time, morph) + view;
   uv = g / size; vt = t; ground = d;
   p = p / half_ - 1.;
   gl_Position = vec4(p.x, -p.y, clamp(t / far, 0., 1.) * 1.8 - .9, 1.); // quickest place on top
@@ -38,9 +40,9 @@ export class Warp {
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
       gl.attachShader(p, s);
     }
-    gl.bindAttribLocation(p, 0, 't'); gl.linkProgram(p); gl.useProgram(p);
+    gl.bindAttribLocation(p, 0, 't'); gl.bindAttribLocation(p, 1, 'turn'); gl.linkProgram(p); gl.useProgram(p);
     this.u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; this.u[n] = gl.getUniformLocation(p, n); }
-    this.map = gl.createTexture(); this.cover = gl.createTexture(); this.vb = gl.createBuffer(); this.ib = gl.createBuffer();
+    this.map = gl.createTexture(); this.cover = gl.createTexture(); this.vb = gl.createBuffer(); this.ib = gl.createBuffer(); this.tb = gl.createBuffer();
     gl.enable(gl.DEPTH_TEST);
   }
   scene({ W, H, texture }) {
@@ -64,10 +66,14 @@ export class Warp {
     this.count = k;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
   }
-  times(T, cover) {
+  times(T, cover, turn) {
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vb); gl.bufferData(gl.ARRAY_BUFFER, T.subarray(0, this.W * this.H), gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0);
+    if (turn) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.tb); gl.bufferData(gl.ARRAY_BUFFER, turn, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 0, 0);
+    } else { gl.disableVertexAttribArray(1); gl.vertexAttrib1f(1, 0); }
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.cover); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     const one = !cover;
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, one ? 1 : this.W, one ? 1 : this.H, 0, gl.RED, gl.UNSIGNED_BYTE, one ? new Uint8Array([255]) : cover.map(v => v * 255));
@@ -75,13 +81,13 @@ export class Warp {
     for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
   }
   /** v: {cx, cy, geo, time} in CSS pixels; geo = px per metre, time = px per minute */
-  draw(v, { ox, oy, cell, morph, ring, tear, far }) {
+  draw(v, { ox, oy, cell, morph, ring, tear, far, route }) {
     const gl = this.gl, c = this.canvas, w = c.clientWidth, h = c.clientHeight, u = this.u;
     gl.viewport(0, 0, c.width, c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform1i(u.W, this.W); gl.uniform2f(u.size, this.W, this.H); gl.uniform1f(u.cell, cell); gl.uniform2f(u.origin, ox, oy);
     gl.uniform2f(u.view, v.cx, v.cy); gl.uniform1f(u.geo, v.geo); gl.uniform1f(u.time, v.time);
     gl.uniform2f(u.half_, w / 2, h / 2);
-    gl.uniform1f(u.morph, morph); gl.uniform1f(u.far, far); gl.uniform1f(u.ring, ring); gl.uniform1f(u.tear, tear);
+    gl.uniform1f(u.morph, morph); gl.uniform1f(u.far, far); gl.uniform1f(u.route, route); gl.uniform1f(u.ring, ring); gl.uniform1f(u.tear, tear);
     gl.uniform1f(u.folds, morph); gl.uniform1f(u.pxw, w / c.width);
     gl.uniform1i(u.map, 0); gl.uniform1i(u.cover, 1);
     gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_INT, 0);
