@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Distance view</title>
+<meta name="claude:search" content="An interactive map bent by travel time: every point sits as far from the centre as it takes to get there, so the contour lines of equal time become circles. Walk through a neighbourhood or take the train across Germany, slide between map and time, click to move the start. Also known as a distance cartogram, time-space map or isochrone map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1a1d);--ink:light-dark(#1d1a20,#f2eee9);--soft:light-dark(#625c66,#b9b1bb);--line:light-dark(#d8d3d9,#46414a);--field:light-dark(#fbfafb,#29262c);--red:#c81824}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,"Helvetica Neue",Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 320px}
+#stage{position:relative;overflow:hidden;background:#e4dfe6;touch-action:none;cursor:crosshair}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#busy{position:absolute;left:16px;top:16px;background:#1d1a20;color:#fff;padding:8px 14px;border-radius:4px}#busy:empty{display:none}
+#credit{position:absolute;right:0;bottom:0;background:#fffd;color:#333;font-size:13px;padding:2px 8px}#credit a{color:inherit}
+aside{padding:20px;overflow-y:auto;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:18px}
+aside>*{flex:none}
+h1{font-size:32px;line-height:1.05;font-weight:800;margin:0}
+p{margin:0;color:var(--soft)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);border-radius:4px;overflow:hidden}
+button{font:inherit;font-weight:600;min-height:44px;border:0;background:var(--field);color:var(--ink);cursor:pointer;padding:0 12px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+label{display:grid;gap:4px;font-weight:600}label.row{display:flex;gap:10px;align-items:center;min-height:44px}
+label small{font-weight:400;font-size:14px;color:var(--soft)}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--red)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);flex:none}
+input[type=text]{font:inherit;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--field);color:var(--ink);width:100%}
+.ends{display:flex;justify-content:space-between;font-size:14px;font-weight:400;color:var(--soft)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#info{min-height:96px;border-top:1px solid var(--line);padding-top:14px;white-space:pre-line;color:var(--ink)}
+[hidden]{display:none!important}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:60% 40%}aside{border-left:0;border-top:1px solid var(--line);padding:14px 16px;gap:12px}h1{font-size:26px}}
+</style></head><body>
+<main id="stage"><canvas id="gl"></canvas><canvas id="over"></canvas><div id="busy" role="status">Loading map…</div><div id="credit"></div></main>
+<aside>
+<h1>Distance view</h1>
+<div class="tabs"><button id="walk" aria-pressed="true">On foot</button><button id="rail" aria-pressed="false">By train</button></div>
+<label>Bend the map<input type="range" id="morph" min="0" max="1" step="0.005" value="1"><span class="ends"><span>Geography</span><span>Travel time</span></span></label>
+<label id="placeL">Start<input type="text" id="place" list="stations" autocomplete="off" spellcheck="false"><small>Or click the map</small></label><datalist id="stations"></datalist>
+<label class="row"><input type="checkbox" id="soft" checked><span id="softT"></span></label>
+<label id="offL">Off-road speed <input type="range" id="off" min="0.5" max="4" step="0.25" value="1.5"><small id="offT"></small></label>
+<label id="hourL" hidden>Leave between<input type="range" id="hour" min="0" max="22" step="1" value="8"><small id="hourT"></small></label>
+<label>Rip where stretched<input type="range" id="tear" min="1.5" max="30" step="0.5" value="30"><small id="tearT"></small></label>
+<div id="info" aria-live="polite"></div>
+</aside>
+<script type="module" src="js/main.js"></script>
+</body></html>
